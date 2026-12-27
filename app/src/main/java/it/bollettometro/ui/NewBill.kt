@@ -233,11 +233,15 @@ private fun sendLabel(name: String): String =
 
 private fun openWhatsApp(context: Context, phone: String, text: String) {
     val uri = Uri.parse("https://wa.me/${Format.waNumber(phone)}?text=${Uri.encode(text)}")
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-    } catch (_: ActivityNotFoundException) {
-        android.widget.Toast.makeText(context, "Non riesco ad aprire WhatsApp", android.widget.Toast.LENGTH_LONG).show()
+    // Dritti nell'app (normale o Business); la pagina web solo se non c'è nessuna delle due.
+    for (app in listOf("com.whatsapp", "com.whatsapp.w4b", null)) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(app))
+            return
+        } catch (_: ActivityNotFoundException) {
+        }
     }
+    android.widget.Toast.makeText(context, "Non riesco ad aprire WhatsApp", android.widget.Toast.LENGTH_LONG).show()
 }
 
 @Composable
