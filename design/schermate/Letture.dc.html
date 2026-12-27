@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>I contatori</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#d9480f}a:hover{color:#a8360a}</style>
+</helmet>
+<div style="width:390px;height:844px;display:flex;flex-direction:column;background:#fff6f0;color:#2b1a12;font-family:'Nunito',system-ui,sans-serif;font-weight:500">
+<div style="background:#d9480f;color:#fff;padding:36px 24px 22px;border-radius:0 0 32px 32px"><div style="font-size:18px;font-weight:700">Passo 2 di 3 · Luce</div><h1 style="margin:0;font-size:32px;font-weight:900;line-height:1.15">Leggi i contatori</h1></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;padding:18px 20px 16px"><p style="margin:0;font-size:19px">Scrivi il numero che vedi oggi.</p><div style="background:#fff;border-radius:22px;box-shadow:0 4px 14px rgba(120,50,10,.10);padding:16px 18px;display:flex;flex-direction:column;gap:8px"><h2 style="margin:0;font-size:23px;font-weight:900">Appartamento 1</h2><div style="font-size:18px;color:#6b5348">L’altra volta era: <strong>1240</strong></div><input aria-label="Lettura di oggi, appartamento 1" inputmode="decimal" value="1362" style="width:100%;height:66px;box-sizing:border-box;padding:0 16px;border:3px solid #d9480f;border-radius:18px;color:#2b1a12;font:900 32px 'Nunito',system-ui,sans-serif"><div style="font-size:18px;font-weight:900;color:#a8360a">Consumati 122 kWh</div></div><div style="background:#fff;border-radius:22px;box-shadow:0 4px 14px rgba(120,50,10,.10);padding:16px 18px;display:flex;flex-direction:column;gap:8px"><h2 style="margin:0;font-size:23px;font-weight:900">Appartamento 2</h2><div style="font-size:18px;color:#6b5348">L’altra volta era: <strong>873</strong></div><input aria-label="Lettura di oggi, appartamento 2" inputmode="decimal" value="951" style="width:100%;height:66px;box-sizing:border-box;padding:0 16px;border:3px solid #d9480f;border-radius:18px;color:#2b1a12;font:900 32px 'Nunito',system-ui,sans-serif"><div style="font-size:18px;font-weight:900;color:#a8360a">Consumati 78 kWh</div></div><div style="margin-top:auto"></div><a href="Riepilogo.dc.html" style="display:flex;align-items:center;justify-content:center;gap:12px;min-height:72px;box-sizing:border-box;border:3px solid #d9480f;border-radius:999px;background:#d9480f;color:#fff;font-size:25px;font-weight:900;text-decoration:none;text-align:center">Calcola</a><a href="Bolletta.dc.html" style="text-align:center;font-size:20px;font-weight:700;padding:10px">Torna indietro</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

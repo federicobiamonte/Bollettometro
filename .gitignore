@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+*.jks
+*.keystore
+keystore.properties
+.DS_Store
+.idea/
+*.iml
+# la foto in chiaro non va mai nel repository
+mamma.png
