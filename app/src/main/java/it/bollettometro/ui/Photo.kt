@@ -36,6 +36,8 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import it.bollettometro.MainViewModel
 import it.bollettometro.Screen
 import it.bollettometro.domain.BillParser
+import it.bollettometro.domain.BillType
+import it.bollettometro.domain.OcrLine
 
 /** Le foto restano in memoria: si legge il testo e si buttano. */
 @Composable
@@ -58,7 +60,7 @@ fun PhotoScreen(vm: MainViewModel) {
     }
 
     var pages by remember { mutableIntStateOf(0) }
-    var text by remember { mutableStateOf("") }
+    var read by remember { mutableStateOf(listOf<List<OcrLine>>()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -76,9 +78,11 @@ fun PhotoScreen(vm: MainViewModel) {
                 }
                 recognizer.process(InputImage.fromMediaImage(media, image.imageInfo.rotationDegrees))
                     .addOnSuccessListener {
-                        text += it.text + "\n"
+                        read = read + listOf(it.textBlocks.flatMap { block -> block.lines }.mapNotNull { line ->
+                            line.boundingBox?.let { b -> OcrLine(line.text, b.left, b.top, b.right, b.bottom, line.angle) }
+                        })
                         pages++
-                        message = "Pagina $pages letta."
+                        message = "Pagina $pages letta. Tocca “Ho finito le pagine”."
                     }
                     .addOnFailureListener { message = "Non sono riuscito a leggere. Riprova." }
                     .addOnCompleteListener {
@@ -96,8 +100,15 @@ fun PhotoScreen(vm: MainViewModel) {
 
     fun finish() {
         val type = vm.bill.type ?: return
-        val r = BillParser.parse(text, type)
-        vm.bill = vm.bill.copy(from = r.from, to = r.to, price = r.price, consumption = r.consumption, total = r.total)
+        val r = BillParser.parse(read, type)
+        val note = when {
+            r.price.isEmpty() -> ""
+            r.adjusted -> "Calcolato: spesa prima degli acconti, divisa per i ${type.unit}"
+            else -> "Calcolato: totale diviso i ${type.unit}"
+        }
+        vm.bill = vm.bill.copy(
+            from = r.from, to = r.to, price = r.price, consumption = r.consumption, total = r.total, priceNote = note,
+        )
         vm.go(Screen.BillData)
     }
 
@@ -125,7 +136,12 @@ fun PhotoScreen(vm: MainViewModel) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    if (granted) "Metti tutto il foglio qui dentro" else "Per fare la foto serve il permesso della fotocamera",
+                    when {
+                        !granted -> "Per fare la foto serve il permesso della fotocamera"
+                        vm.bill.type == BillType.ACQUA ->
+                            "Acqua: fotografa la prima pagina, quella con “Importo da pagare”"
+                        else -> "Luce: fotografa la prima pagina, quella con “Quanto pago”"
+                    },
                     style = style(21, 700, Color.White), textAlign = TextAlign.Center,
                 )
             }

@@ -148,8 +148,8 @@ fun BillDataScreen(vm: MainViewModel) {
         },
     ) {
         Field(
-            d.price, { vm.bill = vm.bill.copy(price = it) }, label = "Quanto costa 1 ${type.unit}? (€)",
-            keyboard = KeyboardType.Decimal, height = 68.dp, textSize = 30, strong = true, hint = "Lo trovi sulla bolletta",
+            d.price, { vm.bill = vm.bill.copy(price = it, priceNote = "") }, label = "Quanto costa 1 ${type.unit}? (€)",
+            keyboard = KeyboardType.Decimal, height = 68.dp, textSize = 30, strong = true, hint = d.priceNote.ifEmpty { "Lo trovi sulla bolletta" },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             DateField("Dal", d.from, { vm.bill = vm.bill.copy(from = it) }, Modifier.weight(1f))

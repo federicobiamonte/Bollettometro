@@ -60,13 +60,46 @@ class DomainTest {
         assertEquals("393331234567", Format.waNumber("0039 3331234567"))
     }
 
-    @Test fun letturaDellaFoto() {
-        val r = BillParser.parse(
-            "Periodo dal 01/10/2026 al 30/11/2026\nConsumo del periodo 600 kWh\nTotale da pagare € 1.180,00",
-            BillType.LUCE,
+    private fun line(text: String, left: Int, top: Int) = OcrLine(text, left, top, left + text.length * 10, top + 24)
+
+    // Stessa impaginazione delle bollette vere, con numeri inventati e nessun dato personale.
+    @Test fun fotoLuce() {
+        val page = listOf(
+            line("Periodo AGO. 2026- SET. 2026 - spesa per l'energia", 130, 500),
+            line("Consumo del periodo", 800, 580),
+            line("Quanto pago per questa bolletta?", 150, 600),
+            line("250 kwWh", 780, 640),
+            line("150,00 €", 150, 670),
+            line("Consumo annuo (dal 01.12.2025 al 30.09.2026)", 800, 750),
+            line("1.900 kWh", 1300, 830),
         )
-        assertEquals(BillParser.Result("01/10/2026", "30/11/2026", "", "600", "1180,00"), r)
-        assertEquals(BillParser.Result(), BillParser.parse("niente di utile", BillType.ACQUA))
+        assertEquals(
+            BillParser.Result("01/08/2026", "30/09/2026", "0,60", "250", "150,00"),
+            BillParser.parse(listOf(page), BillType.LUCE),
+        )
+    }
+
+    @Test fun fotoAcquaConConguaglio() {
+        val page = listOf(
+            line("€ 550,00", 420, 576),
+            line("IMPORTO DA PAGARE", 110, 582),
+            line("Periodo dal 05/08/2025 al 20/11/2026 - Conguaglio e Acconto", 760, 790),
+            line("-1.500,00", 1220, 975),
+            line("Acconti precedenti e rettifiche", 765, 982),
+            line("0,00", 1245, 997),
+            line("Iva vendite 10%", 770, 1103),
+            line("Il consumo dal 05.08.25 al 20.11,26 è di 500 metri cubi", 47, 1620),
+        )
+        assertEquals(
+            BillParser.Result("05/08/2025", "20/11/2026", "4,40", "500", "550,00", adjusted = true),
+            BillParser.parse(listOf(page), BillType.ACQUA),
+        )
+        // Acconti non leggibili: il prezzo resta da scrivere a mano.
+        assertEquals("", BillParser.parse(listOf(page.filterNot { it.text == "-1.500,00" || it.text == "0,00" }), BillType.ACQUA).price)
+    }
+
+    @Test fun fotoIlleggibile() {
+        assertEquals(BillParser.Result(), BillParser.parse(listOf(listOf(line("niente", 0, 0))), BillType.ACQUA))
     }
 
     @Test fun scherzo() {

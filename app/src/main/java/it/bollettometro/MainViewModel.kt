@@ -47,6 +47,8 @@ data class BillDraft(
     val price: String = "",
     val consumption: String = "",
     val total: String = "",
+    /** Come è stato ricavato il prezzo, quando viene dalla foto. */
+    val priceNote: String = "",
     val readings: HashMap<Long, String> = HashMap(),
     val initial: HashMap<Long, String> = HashMap(),
 ) : Serializable
