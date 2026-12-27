@@ -23,5 +23,5 @@ Lo schema del database è in `app/schemas`: per cambiarlo alzare la versione e s
 
 ## Differenze rispetto al mock in `design/`
 - "Come la inseriamo?" chiede se la bolletta è di luce o di acqua.
-- "Surpraissss" fa prima una domanda; la foto è nell'app solo cifrata.
+- "Surpraissss" fa ogni volta una domanda; la foto è nell'app solo cifrata.
 - Aggiunti i campi e gli avvisi richiesti dalla specifica (lettura iniziale, controlli, stati vuoti).

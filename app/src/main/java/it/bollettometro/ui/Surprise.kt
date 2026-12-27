@@ -50,9 +50,8 @@ private fun openPhoto(context: Context, word: String): ImageBitmap? = runCatchin
 @Composable
 fun SurpriseScreen(vm: MainViewModel) {
     val context = LocalContext.current
-    val preferences = remember { context.getSharedPreferences("surpraissss", Context.MODE_PRIVATE) }
-    // La domanda si fa finché non risponde giusto, poi il telefono se ne ricorda.
-    var word by remember { mutableStateOf(preferences.getString("parola", null)) }
+    // La domanda si fa ogni volta che si apre: la risposta non viene ricordata.
+    var word by remember { mutableStateOf<String?>(null) }
     var photo by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(word) {
         val w = word ?: return@LaunchedEffect
@@ -61,10 +60,7 @@ fun SurpriseScreen(vm: MainViewModel) {
 
     if (word == null) {
         Question(
-            onRight = {
-                preferences.edit().putString("parola", it).apply()
-                word = it
-            },
+            onRight = { word = it },
             onDismiss = vm::back,
         )
     }
