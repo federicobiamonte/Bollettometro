@@ -24,4 +24,5 @@ Lo schema del database è in `app/schemas`: per cambiarlo alzare la versione e s
 ## Differenze rispetto al mock in `design/`
 - "Come la inseriamo?" chiede se la bolletta è di luce o di acqua.
 - "Surpraissss" fa ogni volta una domanda; la foto è nell'app solo cifrata.
+- Il prezzo al kWh o al m³ lo calcola l'app (totale diviso consumo; per i conguagli dell'acqua rimettendo gli acconti).
 - Aggiunti i campi e gli avvisi richiesti dalla specifica (lettura iniziale, controlli, stati vuoti).

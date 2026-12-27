@@ -1,5 +1,6 @@
 package it.bollettometro
 
+import it.bollettometro.data.*
 import it.bollettometro.domain.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -74,7 +75,7 @@ class DomainTest {
             line("1.900 kWh", 1300, 830),
         )
         assertEquals(
-            BillParser.Result("01/08/2026", "30/09/2026", "0,60", "250", "150,00"),
+            BillParser.Result("01/08/2026", "30/09/2026", "250", "150,00"),
             BillParser.parse(listOf(page), BillType.LUCE),
         )
     }
@@ -91,15 +92,37 @@ class DomainTest {
             line("Il consumo dal 05.08.25 al 20.11,26 è di 500 metri cubi", 47, 1620),
         )
         assertEquals(
-            BillParser.Result("05/08/2025", "20/11/2026", "4,40", "500", "550,00", adjusted = true),
+            BillParser.Result("05/08/2025", "20/11/2026", "500", "550,00", advances = "1500,00", adjusted = true),
             BillParser.parse(listOf(page), BillType.ACQUA),
         )
         // Acconti non leggibili: il prezzo resta da scrivere a mano.
-        assertEquals("", BillParser.parse(listOf(page.filterNot { it.text == "-1.500,00" || it.text == "0,00" }), BillType.ACQUA).price)
+        val unread = BillParser.parse(listOf(page.filterNot { it.text == "-1.500,00" || it.text == "0,00" }), BillType.ACQUA)
+        assertEquals("" to true, unread.advances to unread.adjusted)
     }
 
     @Test fun fotoIlleggibile() {
         assertEquals(BillParser.Result(), BillParser.parse(listOf(listOf(line("niente", 0, 0))), BillType.ACQUA))
+    }
+
+    @Test fun siRipartedallUltimaLetturaInserita() {
+        fun bill(id: Long, toDay: Long, reading: String) = BillWithShares(
+            Bill(id, BillType.ACQUA, 0, toDay, 0, "0", "0", "0"),
+            listOf(Share(0, id, 7, "A", "0", reading, "0", "0")),
+        )
+        // La seconda inserita ha un periodo più vecchio: vale comunque la sua lettura.
+        val bills = listOf(bill(1, 200, "500"), bill(2, 100, "530"))
+        assertEquals(n("530"), bills.lastReading(7, BillType.ACQUA))
+        assertNull(bills.lastReading(7, BillType.LUCE))
+    }
+
+    @Test fun prezzoCalcolato() {
+        assertEquals(n("0.600"), Calc.unitPrice(n("150"), n("250")))
+        assertEquals(n("4.400"), Calc.unitPrice(n("550"), n("500"), n("1500")))
+        assertNull(Calc.unitPrice(n("150"), n("0")))
+        // Conguaglio senza acconti scritti: niente prezzo sbagliato.
+        val draft = BillDraft(type = BillType.ACQUA, total = "550", consumption = "500", adjusted = true)
+        assertNull(draft.price)
+        assertEquals(n("4.400"), draft.copy(advances = "1.500,00").price)
     }
 
     @Test fun scherzo() {

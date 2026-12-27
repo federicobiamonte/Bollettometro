@@ -23,6 +23,15 @@ object Calc {
     fun consumption(previous: BigDecimal, current: BigDecimal): BigDecimal? =
         (current - previous).takeIf { it.signum() >= 0 }
 
+    /**
+     * Spesa intera divisa per il consumo, con tre decimali. [advances] sono gli acconti (IVA esclusa)
+     * che un conguaglio ha tolto dal totale: vanno rimessi, con l'IVA dell'acqua al 10%.
+     */
+    fun unitPrice(total: BigDecimal, consumption: BigDecimal, advances: BigDecimal = BigDecimal.ZERO): BigDecimal? =
+        if (consumption.signum() <= 0) null
+        else (total + advances * BigDecimal("1.10")).divide(consumption, 3, RoundingMode.HALF_UP)
+            .takeIf { it.signum() > 0 }
+
     fun share(consumption: BigDecimal, unitPrice: BigDecimal): BigDecimal =
         consumption.multiply(unitPrice).setScale(2, RoundingMode.HALF_UP)
 

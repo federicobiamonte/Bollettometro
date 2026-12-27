@@ -101,13 +101,9 @@ fun PhotoScreen(vm: MainViewModel) {
     fun finish() {
         val type = vm.bill.type ?: return
         val r = BillParser.parse(read, type)
-        val note = when {
-            r.price.isEmpty() -> ""
-            r.adjusted -> "Calcolato: spesa prima degli acconti, divisa per i ${type.unit}"
-            else -> "Calcolato: totale diviso i ${type.unit}"
-        }
         vm.bill = vm.bill.copy(
-            from = r.from, to = r.to, price = r.price, consumption = r.consumption, total = r.total, priceNote = note,
+            from = r.from, to = r.to, consumption = r.consumption, total = r.total,
+            advances = r.advances, adjusted = r.adjusted,
         )
         vm.go(Screen.BillData)
     }

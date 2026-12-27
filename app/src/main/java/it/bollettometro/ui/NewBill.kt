@@ -128,12 +128,12 @@ fun BillDataScreen(vm: MainViewModel) {
         val from = Format.parseDate(d.from)
         val to = Format.parseDate(d.to)
         error = when {
-            (Format.parseNumber(d.price)?.signum() ?: 0) <= 0 -> "Scrivi quanto costa 1 ${type.unit}."
             from == null -> "Controlla la data “Dal”."
             to == null -> "Controlla la data “Al”."
             to < from -> "La data “Al” viene prima della data “Dal”."
-            Format.parseNumber(d.consumption) == null -> "Scrivi i ${type.unit} di tutta la bolletta."
+            (Format.parseNumber(d.consumption)?.signum() ?: 0) <= 0 -> "Scrivi i ${type.unit} di tutta la bolletta."
             Format.parseNumber(d.total) == null -> "Scrivi il totale da pagare."
+            d.price == null -> "È un conguaglio: scrivi gli acconti già tolti."
             else -> null
         }
         if (error == null) vm.go(Screen.Readings)
@@ -147,10 +147,6 @@ fun BillDataScreen(vm: MainViewModel) {
             TextLink("Torna indietro", vm::back)
         },
     ) {
-        Field(
-            d.price, { vm.bill = vm.bill.copy(price = it, priceNote = "") }, label = "Quanto costa 1 ${type.unit}? (€)",
-            keyboard = KeyboardType.Decimal, height = 68.dp, textSize = 30, strong = true, hint = d.priceNote.ifEmpty { "Lo trovi sulla bolletta" },
-        )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             DateField("Dal", d.from, { vm.bill = vm.bill.copy(from = it) }, Modifier.weight(1f))
             DateField("Al", d.to, { vm.bill = vm.bill.copy(to = it) }, Modifier.weight(1f))
@@ -163,6 +159,29 @@ fun BillDataScreen(vm: MainViewModel) {
             d.total, { vm.bill = vm.bill.copy(total = it) },
             label = "Totale da pagare (€)", keyboard = KeyboardType.Decimal,
         )
+        if (type == BillType.ACQUA) {
+            Field(
+                d.advances, { vm.bill = vm.bill.copy(advances = it) },
+                label = "Acconti già tolti (€)", keyboard = KeyboardType.Decimal,
+                hint = "Solo nei conguagli: la riga “Acconti precedenti”, senza il meno",
+            )
+        }
+        // Il prezzo non si scrive: lo calcola l'app.
+        d.price?.let { price ->
+            Column(
+                Modifier.card().padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("1 ${type.unit} costa", style = style(19, 900, Ink))
+                Text("${Format.price(price)} €", style = style(30, 900, Ink))
+                Text(
+                    if (type == BillType.ACQUA && (Format.parseNumber(d.advances)?.signum() ?: 0) > 0)
+                        "Calcolato: spesa prima degli acconti, divisa per i ${type.unit}"
+                    else "Calcolato: totale diviso i ${type.unit}",
+                    style = style(15, 500, Muted),
+                )
+            }
+        }
     }
 }
 
@@ -205,7 +224,7 @@ fun ReadingsScreen(vm: MainViewModel, data: AppData) {
                         d.initial[a.id] ?: "",
                         { v -> vm.bill = vm.bill.copy(initial = HashMap(vm.bill.initial).apply { put(a.id, v) }) },
                         label = "Lettura iniziale", keyboard = KeyboardType.Decimal,
-                        hint = "La prima volta serve il numero di partenza",
+                        hint = "La prima volta: il numero di quando ha pagato l’ultima volta",
                         description = "Lettura iniziale, ${a.name}",
                     )
                     Text("Lettura di oggi", style = style(19, 900, Ink))
@@ -265,7 +284,11 @@ fun SummaryScreen(vm: MainViewModel, data: AppData, billId: Long?) {
         bottom = { PillButton("Salva", ::done, height = 72.dp) },
     ) {
         if (rest.signum() < 0) {
-            ErrorText("Attenzione: le quote superano il totale della bolletta. Controlla prezzo e letture.")
+            ErrorText(
+                if (billId == null && vm.bill.adjusted)
+                    "Le quote superano il totale. Con un conguaglio può succedere, perché gli acconti sono già tolti: controlla le letture."
+                else "Attenzione: le quote superano il totale della bolletta. Controlla prezzo e letture."
+            )
         }
         b.shares.forEach { share ->
             val contact = data.apartments.firstOrNull { it.id == share.apartmentId }?.contactId

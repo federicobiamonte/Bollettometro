@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.*
 import it.bollettometro.domain.BillType
 import kotlinx.coroutines.flow.Flow
+import java.math.BigDecimal
 
 @Entity
 data class Contact(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val phone: String)
@@ -56,6 +57,15 @@ data class BillWithShares(
     @Embedded val bill: Bill,
     @Relation(parentColumn = "id", entityColumn = "billId") val shares: List<Share>,
 )
+
+/**
+ * La lettura da cui ripartire: quella dell'ultima bolletta *inserita*, anche se il suo periodo è più vecchio.
+ * Così ciò che un appartamento ha già pagato (per esempio con gli acconti) non viene addebitato di nuovo.
+ */
+fun List<BillWithShares>.lastReading(apartmentId: Long, type: BillType): BigDecimal? =
+    filter { it.bill.type == type }.sortedByDescending { it.bill.id }
+        .firstNotNullOfOrNull { b -> b.shares.firstOrNull { it.apartmentId == apartmentId } }
+        ?.let { BigDecimal(it.currentReading) }
 
 @Dao
 abstract class AppDao {

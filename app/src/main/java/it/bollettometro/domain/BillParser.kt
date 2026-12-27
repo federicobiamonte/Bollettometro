@@ -1,7 +1,6 @@
 package it.bollettometro.domain
 
 import java.math.BigDecimal
-import java.math.RoundingMode
 import kotlin.math.abs
 import kotlin.math.tan
 
@@ -16,9 +15,11 @@ data class OcrLine(
  */
 object BillParser {
     data class Result(
-        val from: String = "", val to: String = "", val price: String = "",
+        val from: String = "", val to: String = "",
         val consumption: String = "", val total: String = "",
-        /** La bolletta toglie acconti già pagati: il prezzo è calcolato prima di toglierli. */
+        /** Acconti che la bolletta toglie, IVA esclusa e senza il meno; vuoto se non letti. */
+        val advances: String = "",
+        /** È un conguaglio: per il prezzo servono gli acconti. */
         val adjusted: Boolean = false,
     )
 
@@ -87,38 +88,21 @@ object BillParser {
         return "${dates[1]}/${dates[2]}/${dates[3]}" to "${dates[4]}/${dates[5]}/${dates[6]}"
     }
 
-    /**
-     * Prezzo per unità = spesa intera divisa per il consumo, con tre decimali.
-     * Se la bolletta scala degli acconti, la spesa intera è il totale più gli acconti con l'IVA.
-     */
     fun parse(pages: List<List<OcrLine>>, type: BillType): Result {
         val all = pages.map(::straighten)
         val total = all.firstNotNullOfOrNull { total(it) }
-        val consumption = all.firstNotNullOfOrNull { consumption(it, type) }
         val period = all.firstNotNullOfOrNull { period(it) }
-        val lines = all.flatten()
-
         val advances = all.firstNotNullOfOrNull { amountBeside(it, regex("""acconti\s+precedenti""")) }
-        val mentioned = lines.any { it.text.contains("conguaglio", true) || it.text.contains("acconti precedenti", true) }
-        val vat = lines.firstNotNullOfOrNull { regex("""iva\D{0,15}?(\d{1,2})\s*%""").find(it.text) }
-            ?.groupValues?.get(1)?.toBigDecimal() ?: BigDecimal.TEN
-
-        val gross = when {
-            total == null -> null
-            advances != null -> total - advances * (BigDecimal.ONE + vat.movePointLeft(2))
-            mentioned -> null // acconti non letti: meglio nessun prezzo che uno sbagliato
-            else -> total
-        }
-        val used = consumption?.let(Format::parseNumber)?.takeIf { it.signum() > 0 }
-        val price = if (gross != null && used != null) gross.divide(used, 3, RoundingMode.HALF_UP) else null
+        val mentioned = all.flatten()
+            .any { it.text.contains("conguaglio", true) || it.text.contains("acconti precedenti", true) }
 
         return Result(
             from = period?.first ?: "",
             to = period?.second ?: "",
-            price = price?.let(Format::price) ?: "",
-            consumption = consumption ?: "",
+            consumption = all.firstNotNullOfOrNull { consumption(it, type) } ?: "",
             total = total?.toPlainString()?.replace('.', ',') ?: "",
-            adjusted = advances != null && advances.signum() != 0,
+            advances = advances?.takeIf { it.signum() < 0 }?.negate()?.toPlainString()?.replace('.', ',') ?: "",
+            adjusted = if (advances != null) advances.signum() != 0 else mentioned,
         )
     }
 }

@@ -44,14 +44,27 @@ data class BillDraft(
     val type: BillType? = null,
     val from: String = "",
     val to: String = "",
-    val price: String = "",
     val consumption: String = "",
     val total: String = "",
-    /** Come è stato ricavato il prezzo, quando viene dalla foto. */
-    val priceNote: String = "",
+    /** Acconti tolti da un conguaglio dell'acqua, IVA esclusa e senza il meno. */
+    val advances: String = "",
+    val adjusted: Boolean = false,
     val readings: HashMap<Long, String> = HashMap(),
     val initial: HashMap<Long, String> = HashMap(),
-) : Serializable
+) : Serializable {
+    /** null finché mancano i dati per calcolarlo. */
+    val price: BigDecimal?
+        get() {
+            val total = Format.parseNumber(total) ?: return null
+            val used = Format.parseNumber(consumption) ?: return null
+            val back = when {
+                type != BillType.ACQUA -> BigDecimal.ZERO
+                advances.isBlank() -> if (adjusted) return null else BigDecimal.ZERO
+                else -> Format.parseNumber(advances) ?: return null
+            }
+            return Calc.unitPrice(total, used, back)
+        }
+}
 
 data class ApartmentDraft(
     val id: Long = 0,
@@ -161,10 +174,7 @@ class MainViewModel(app: Application, saved: SavedStateHandle) : AndroidViewMode
     }
 
     /** Ultima lettura salvata, null al primo inserimento. */
-    fun lastReading(apartmentId: Long, type: BillType): BigDecimal? =
-        data.value.bills.filter { it.bill.type == type }
-            .firstNotNullOfOrNull { b -> b.shares.firstOrNull { it.apartmentId == apartmentId } }
-            ?.let { BigDecimal(it.currentReading) }
+    fun lastReading(apartmentId: Long, type: BillType): BigDecimal? = data.value.bills.lastReading(apartmentId, type)
 
     fun metered(type: BillType) = data.value.apartments.filter { it.has(type) }
 
@@ -174,7 +184,7 @@ class MainViewModel(app: Application, saved: SavedStateHandle) : AndroidViewMode
         val type = d.type ?: return null
         val from = Format.parseDate(d.from) ?: return null
         val to = Format.parseDate(d.to) ?: return null
-        val price = Format.parseNumber(d.price) ?: return null
+        val price = d.price ?: return null
         val consumption = Format.parseNumber(d.consumption) ?: return null
         val total = Format.parseNumber(d.total) ?: return null
         val shares = metered(type).map { a ->
